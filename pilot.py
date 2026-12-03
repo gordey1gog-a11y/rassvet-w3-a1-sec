@@ -40,14 +40,24 @@ def panel(t,tf):
 def funding(root,coin,month):
     if month=="2025-11":
         path=root/"night_20261202/study/funding_20251101_14.csv"
-        with path.open("rb") as f:
-            if hashlib.file_digest(f,"sha256").hexdigest()!="08b8ef68f7a4cf1fe56501911702d99d430b53b9859c7fa297b69b569c8c8604":
-                raise ValueError("November funding receipt mismatch")
-        t=pd.read_csv(path)
+        if path.is_file():
+            with path.open("rb") as f:
+                if hashlib.file_digest(f,"sha256").hexdigest()!="08b8ef68f7a4cf1fe56501911702d99d430b53b9859c7fa297b69b569c8c8604":
+                    raise ValueError("November funding receipt mismatch")
+            t=pd.read_csv(path)
+        else:
+            import urllib.request
+            import json
+            url=f"https://fapi.binance.com/fapi/v1/fundingRate?symbol={coin}&startTime=1761955200000&endTime={SEAL}&limit=1000"
+            with urllib.request.urlopen(url,timeout=30) as data:
+                t=pd.DataFrame(json.load(data))
+            if t.empty or len(t)>=1000 or not t.symbol.eq(coin).all():
+                raise ValueError("Incomplete November funding response")
+            t["status"]="OK"
         t=t[(t.symbol==coin)&(t.status=="OK")]
         times=t.fundingTime.to_numpy()
-        rates=t.fundingRate.to_numpy()
-        if len(times)<2:
+        rates=t.fundingRate.to_numpy(dtype=float)
+        if len(times)<2 or np.any(np.diff(times)<=0) or not np.isfinite(rates).all() or times[0]<1761955200000 or np.max(np.diff(times))>8*3600000+60000:
             raise ValueError("Funding unavailable")
     else:
         if month>="2025-11":
