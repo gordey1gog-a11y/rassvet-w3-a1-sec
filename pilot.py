@@ -107,8 +107,12 @@ def run(source,out,root):
             future=np.minimum(active+1,len(f)-1)
             opposite=first_after(signed<0)
             positive=first_after(signed>0)
-            opp_rule_short=first_after(mask & (side_vec<0))
-            opp_rule_long=first_after(mask & (side_vec>0))
+            if name.startswith("sweep_reclaim_"):
+                opp_rule_short=first_after(rules[3][1])
+                opp_rule_long=first_after(rules[2][1])
+            else:
+                opp_rule_short=first_after(mask & (side_vec<0))
+                opp_rule_long=first_after(mask & (side_vec>0))
             exits=[(f"E4_{bars}",active+bars) for bars in (1,4,16,64)]
             exits.extend([("E3_flow_reversal",np.where(sides>0,opposite[future],positive[future])),
                           ("E2_opposite",np.where(sides>0,opp_rule_short[future],opp_rule_long[future]))])

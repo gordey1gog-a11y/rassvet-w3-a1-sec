@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m pip install pandas==2.3.3 numpy==2.2.6 pyarrow==21.0.0 numba==0.61.2
+      - run: python -m pip install pandas==2.3.3 numpy==2.2.6 pyarrow==21.0.0 numba==0.61.2 scipy==1.15.3
       - uses: actions/download-artifact@v4
         if: inputs.reuse_pilot == 'true'
         with:
@@ -42,6 +42,7 @@ jobs:
             month="${pair#*:}"
             python bars.py --cache cache --out returned "$pair"
             file="returned/${coin}_${month}.parquet"
+            python catalogue.py --out measured --hours 1 "$file"
             python turns.py --out returned/turns "$file"
             python runner_funding.py funding "$coin" "$month"
             python pilot.py --root funding --out measured/pilot "$file"
@@ -62,6 +63,8 @@ jobs:
             measured/turn_stats
             measured/turn_hours
             measured/reversal_rates
+            measured/rollcall
+            measured/variants
       - uses: actions/upload-artifact@v4
         if: always()
         with:

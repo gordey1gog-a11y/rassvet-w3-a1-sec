@@ -20,6 +20,8 @@ def directional(close,threshold):
         px=close[i]
         if not np.isfinite(px):
             continue
+        if hi==-1 and not (threshold[i]>0):
+            continue
         if hi==-1:
             hi=lo=i
         if trend>=0 and px>close[hi]:
